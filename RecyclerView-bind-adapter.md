@@ -31,7 +31,6 @@ Adapter example:
 ```
 public class ColorAdapter extends BaseRecyclerViewAdapter<String, ColorAdapter.ViewHolder> {
 
-    @Inject
     public ColorAdapter() {
     }
 
@@ -76,6 +75,42 @@ adapter_color.xml
 </layout>
 ```
 
+# 2. Custom BindinAdapter 
+You can create custom [BindingAdapter](https://developer.android.com/reference/android/databinding/BindingAdapter).
+```
+@BindingAdapter("bindColorAdapter")
+public static void bindColorAdapter(@NonNull RecyclerView recyclerView, @Nullable List<String> list) {
+   RecyclerView.Adapter adapter = new ColorAdapter();
+   RootBindingAdapter.bindAdapter(recyclerView, adapter, list);
+}
+```
 
-# 2. Custom BindinAdapter solution
-You can create custom [BindingAdapter](https://developer.android.com/reference/android/databinding/BindingAdapter)
+# 3. Custom BindinAdapter + Dagger2 
+If you use custom [DataBindingComponent](https://developer.android.com/reference/android/databinding/DataBindingComponent) you can use next solution for bind adapter.
+
+```
+@Singleton
+public class AdapterBindingAdapter {
+
+    @NonNull
+    private final Provider<? extends RecyclerView.Adapter> mAdapterProvider;
+
+    @Inject
+    public AdapterBindingAdapter(@NonNull Provider<ColorAdapter> adapterProvider) {
+        mAdapterProvider = adapterProvider;
+    }
+
+    @BindingAdapter("bindColorAdapter")
+    public void bindColorAdapter(@NonNull RecyclerView recyclerView, @Nullable List<String> list) {
+        RootBindingAdapter.bindAdapter(mAdapterProvider, recyclerView, list);
+    }
+}
+```
+In this case ```@BindingAdapter("bindColorAdapter")``` search instance which have implementation. In the same time Dagger provide this instance. If we haven't ```@Singleton``` instance, Dagger will provide new instance of ```AdapterBindingAdapter``` every time when receive signal from ```@BindingAdapter```. 
+MWWM Wrapper have implementation:
+```
+public static void bindAdapter(@NonNull Provider<? extends RecyclerView.Adapter> adapterProvider,
+                                   @NonNull RecyclerView recyclerView,
+                                   @Nullable List list)
+```
+Every list update signal calls ```RecyclerView``` update mechanism. All that you need it's create an implementation of ```RecyclerView.Adapter``` and provide this instance via Dagger2.
