@@ -97,3 +97,44 @@ public class Injector {
     }
 }
 ```
+Now we can create `@BindingAdapter` without static `signature`. 
+```
+// Make singleton instance. Each time when `@BindingAdapter` calls resolver method, Dagger must provide it. 
+// Dagger 2 have limitation of constructor injection: object may have only @Singleton scope either no scopes.
+// You can also create your Dagger Module and include it to DaggerBindingComponent. 
+// Unfortunately you mustn't create DaggerBindingComponent in another than ApplicationScope(root dagger scope), 
+//proceeding from this I suggest use only constructor injection. 
+@Singleton
+public class ColorsBindingAdapter {
+    // RecyclerView.Adapter provider
+    @NonNull
+    private final Provider<? extends RecyclerView.Adapter> mAdapterProvider;
+
+    // Mark constructor injection with requesting an injection of ColorAdapter instance provider
+    @Inject
+    public ColorsBindingAdapter(@NonNull Provider<ColorAdapter> adapterProvider) {
+        mAdapterProvider = adapterProvider;
+    }
+
+    // NON STATIC BindingAdapter
+    @BindingAdapter("bindColorAdapter")
+    public void bindColorAdapter(@NonNull RecyclerView recyclerView, @Nullable List<String> list) {
+        if (list != null) {
+            if (recyclerView.getAdapter() == null) {
+                // If RecyclerView adapter is empty we make request to create new instance of RecyclerView.Adapter
+                RecyclerView.Adapter adapter = adapterProvider.get();
+                recyclerView.setAdapter(adapter);
+            }
+            if (recyclerView.getAdapter() instanceof UpdateAdapter) {
+                ((UpdateAdapter) recyclerView.getAdapter())
+                        .update(list);
+            }
+        }
+        // You can use this solution
+        //RootBindingAdapter.bindAdapter(mAdapterProvider, recyclerView, list);
+    }
+}
+```
+The main limitation of this solution - lack of opportunity to use other than root application scope. 
+But now you can make your routine work faster. 
+I hope you will make more solutions to this project.
